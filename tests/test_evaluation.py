@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -21,6 +22,62 @@ MULTI_DOC_CASES = ROOT / "examples" / "multi_doc_rag_eval_cases.json"
 
 
 class RetrievalEvalTests(unittest.TestCase):
+    def test_scoped_retrieval_does_not_use_answer_labels(self) -> None:
+        cases = load_cases(ROOT / "examples" / "zh_eval_cases.json")
+        case = cases[1]
+        result = evaluate_case(case, top_k=2, retriever="issuer-scoped")
+        self.assertTrue(result.passed)
+        wrong = replace(case, source_label=cases[0].source_label, source_path=cases[0].source_path,
+                        forbidden_sources=(), expected_lines=(1,), expected_terms=("other",))
+        changed = evaluate_case(wrong, top_k=2, retriever="issuer-scoped")
+        self.assertFalse(changed.passed)
+        self.assertEqual(result.retrieved_lines, changed.retrieved_lines)
+        self.assertEqual(evaluate_case(cases[-1], retriever="issuer-scoped").retrieved_lines, ())
+
+    def test_scoped_retrieval_falls_back_for_multiple_or_absent_names(self) -> None:
+        case = load_cases(ROOT / "examples" / "zh_eval_cases.json")[0]
+        for query in ("甲公司和乙公司现金余额", "现金余额"):
+            question = replace(case, question=query)
+            self.assertEqual(evaluate_case(question, retriever="issuer-scoped").retrieved_lines,
+                             evaluate_case(question).retrieved_lines)
+        with self.assertRaisesRegex(ValueError, "issuer metadata"):
+            evaluate_case(replace(case, issuers=case.issuers[:1]), retriever="issuer-scoped")
+
+    def test_chinese_fixture_keeps_unanswerable_questions_in_pass_rate(self) -> None:
+        report = evaluate_cases(ROOT / "examples" / "zh_eval_cases.json", top_k=2)
+        self.assertEqual(len(report.cases), 6)
+        self.assertEqual(report.top_k, 2)
+        unanswered = [case for case in report.cases if not case.expected_lines]
+        self.assertEqual(len(unanswered), 2)
+        self.assertTrue(all(c.passed == (not c.retrieved_lines) for c in unanswered))
+        self.assertEqual(report.pass_rate, sum(c.passed for c in report.cases) / 6)
+        self.assertIn("No-answer cases: 2", render_eval_markdown(report))
+
+    def test_peer_terms_cannot_complete_the_target_citation(self) -> None:
+        case = replace(load_cases(MULTI_DOC_CASES)[0], question="North River cash debt wastewater",
+                       expected_terms=("wastewater",), forbidden_sources=())
+        result = evaluate_case(case, top_k=20)
+        self.assertTrue(any("wastewater" in line.text.lower() for line in result.retrieved_lines))
+        self.assertEqual(result.line_recall, 1.0)
+        self.assertEqual(result.term_coverage, 0.0)
+        self.assertFalse(result.passed)
+
+    def test_nonpositive_limits_cannot_force_abstention(self) -> None:
+        case = replace(load_cases(CASES)[0], expected_lines=(), expected_terms=())
+        for k in (0, -1):
+            for mode in ("source-prior", "embedding"):
+                with self.assertRaisesRegex(ValueError, "top_k"):
+                    evaluate_case(case, top_k=k, retriever=mode)
+
+    def test_single_document_cannot_bypass_the_declared_corpus(self) -> None:
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / "bad.json"
+            payload = json.loads(CASES.read_text(encoding="utf-8"))
+            payload["documents"] = [{"path": "different.md"}]
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "absent"):
+                evaluate_cases(path)
+
     def test_chinese_query_retrieves_matching_evidence(self) -> None:
         with TemporaryDirectory() as temp:
             path = Path(temp) / "sample.md"
@@ -42,8 +99,6 @@ class RetrievalEvalTests(unittest.TestCase):
         self.assertTrue(result.retrieved_lines)
 
     def test_mixed_answerability_preserves_answerable_recall(self) -> None:
-        import json
-
         with TemporaryDirectory() as temp:
             path = Path(temp) / "mixed.json"
             path.write_text(json.dumps({"cases": [

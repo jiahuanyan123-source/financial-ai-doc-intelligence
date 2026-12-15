@@ -1,0 +1,158 @@
+{
+  "cases": [
+    {
+      "case_id": "a_liquidity",
+      "question": "甲公司现金余额和短期债务分别是多少？",
+      "source": "zh/issuer_a.md",
+      "expected_lines": [
+        4,
+        5
+      ],
+      "retrieved_lines": [
+        {
+          "source": "zh/issuer_a.md",
+          "line_number": 4,
+          "text": "甲公司现金余额为 3 亿元。",
+          "score": 0.375
+        },
+        {
+          "source": "zh/issuer_a.md",
+          "line_number": 5,
+          "text": "甲公司短期债务为 5 亿元。",
+          "score": 0.3125
+        }
+      ],
+      "line_recall": 1.0,
+      "term_coverage": 1.0,
+      "source_hit": 1.0,
+      "distractor_leak_rate": 0.0,
+      "passed": true
+    },
+    {
+      "case_id": "b_liquidity",
+      "question": "乙公司现金余额和短期债务分别是多少？",
+      "source": "zh/issuer_b.md",
+      "expected_lines": [
+        4,
+        5
+      ],
+      "retrieved_lines": [
+        {
+          "source": "zh/issuer_b.md",
+          "line_number": 4,
+          "text": "乙公司现金余额为 8 亿元。",
+          "score": 0.375
+        },
+        {
+          "source": "zh/issuer_a.md",
+          "line_number": 4,
+          "text": "甲公司现金余额为 3 亿元。",
+          "score": 0.3125
+        }
+      ],
+      "line_recall": 0.5,
+      "term_coverage": 0.5,
+      "source_hit": 1.0,
+      "distractor_leak_rate": 0.5,
+      "passed": false
+    },
+    {
+      "case_id": "a_guarantee",
+      "question": "甲公司的对外担保给了谁？",
+      "source": "zh/issuer_a.md",
+      "expected_lines": [
+        7
+      ],
+      "retrieved_lines": [
+        {
+          "source": "zh/issuer_a.md",
+          "line_number": 7,
+          "text": "甲公司为子公司提供对外担保，余额为 1 亿元。",
+          "score": 0.5
+        },
+        {
+          "source": "zh/issuer_a.md",
+          "line_number": 1,
+          "text": "# 虚构甲公司（合成示例）",
+          "score": 0.2
+        }
+      ],
+      "line_recall": 1.0,
+      "term_coverage": 1.0,
+      "source_hit": 1.0,
+      "distractor_leak_rate": 0.0,
+      "passed": true
+    },
+    {
+      "case_id": "b_grant",
+      "question": "乙公司本期收到多少政府补助？",
+      "source": "zh/issuer_b.md",
+      "expected_lines": [
+        7
+      ],
+      "retrieved_lines": [
+        {
+          "source": "zh/issuer_b.md",
+          "line_number": 7,
+          "text": "乙公司本期收到政府补助 600 万元。",
+          "score": 0.75
+        },
+        {
+          "source": "zh/issuer_b.md",
+          "line_number": 1,
+          "text": "# 虚构乙公司（合成示例）",
+          "score": 0.16666666666666666
+        }
+      ],
+      "line_recall": 1.0,
+      "term_coverage": 1.0,
+      "source_hit": 1.0,
+      "distractor_leak_rate": 0.0,
+      "passed": true
+    },
+    {
+      "case_id": "missing_both",
+      "question": "审计机构名称是什么？",
+      "source": "zh/issuer_a.md",
+      "expected_lines": [],
+      "retrieved_lines": [],
+      "line_recall": null,
+      "term_coverage": null,
+      "source_hit": null,
+      "distractor_leak_rate": 0.0,
+      "passed": true
+    },
+    {
+      "case_id": "missing_target_only",
+      "question": "甲公司本期收到多少政府补助？",
+      "source": "zh/issuer_a.md",
+      "expected_lines": [],
+      "retrieved_lines": [
+        {
+          "source": "zh/issuer_b.md",
+          "line_number": 7,
+          "text": "乙公司本期收到政府补助 600 万元。",
+          "score": 0.6666666666666666
+        },
+        {
+          "source": "zh/issuer_a.md",
+          "line_number": 1,
+          "text": "# 虚构甲公司（合成示例）",
+          "score": 0.16666666666666666
+        }
+      ],
+      "line_recall": null,
+      "term_coverage": null,
+      "source_hit": null,
+      "distractor_leak_rate": 0.5,
+      "passed": false
+    }
+  ],
+  "average_line_recall": 0.875,
+  "average_term_coverage": 0.875,
+  "average_source_hit": 1.0,
+  "average_distractor_leak_rate": 0.16666666666666666,
+  "pass_rate": 0.6666666666666666,
+  "retriever": "source-prior",
+  "top_k": 2
+}

@@ -1,0 +1,44 @@
+{
+  "documents": [
+    {"path": "zh/issuer_a.md", "issuer": "甲公司"},
+    {"path": "zh/issuer_b.md", "issuer": "乙公司"}
+  ],
+  "cases": [
+    {
+      "id": "a_liquidity", "source": "zh/issuer_a.md",
+      "question": "甲公司现金余额和短期债务分别是多少？",
+      "expected_lines": [4, 5], "expected_terms": ["3 亿元", "5 亿元"],
+      "forbidden_sources": ["zh/issuer_b.md"]
+    },
+    {
+      "id": "b_liquidity", "source": "zh/issuer_b.md",
+      "question": "乙公司现金余额和短期债务分别是多少？",
+      "expected_lines": [4, 5], "expected_terms": ["8 亿元", "2 亿元"],
+      "forbidden_sources": ["zh/issuer_a.md"]
+    },
+    {
+      "id": "a_guarantee", "source": "zh/issuer_a.md",
+      "question": "甲公司的对外担保给了谁？",
+      "expected_lines": [7], "expected_terms": ["子公司", "对外担保"],
+      "forbidden_sources": ["zh/issuer_b.md"]
+    },
+    {
+      "id": "b_grant", "source": "zh/issuer_b.md",
+      "question": "乙公司本期收到多少政府补助？",
+      "expected_lines": [7], "expected_terms": ["政府补助", "600 万元"],
+      "forbidden_sources": ["zh/issuer_a.md"]
+    },
+    {
+      "id": "missing_both", "source": "zh/issuer_a.md",
+      "question": "审计机构名称是什么？",
+      "expected_lines": [], "expected_terms": [],
+      "forbidden_sources": ["zh/issuer_b.md"]
+    },
+    {
+      "id": "missing_target_only", "source": "zh/issuer_a.md",
+      "question": "甲公司本期收到多少政府补助？",
+      "expected_lines": [], "expected_terms": [],
+      "forbidden_sources": ["zh/issuer_b.md"]
+    }
+  ]
+}

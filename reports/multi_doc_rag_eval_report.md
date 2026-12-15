@@ -8,6 +8,10 @@ It is a citation-control test, not an LLM quality claim.
 ## Summary
 
 - Cases: 4
+- Top-k: 5
+- Answerable cases: 4
+- No-answer cases: 0 (correctly empty: 0)
+- Recall, term coverage and source hit use answerable cases only. Terms must occur in target-source lines.
 - Average line recall@k: 87.50%
 - Average expected-term coverage@k: 91.67%
 - Average source document hit@k: 100.00%

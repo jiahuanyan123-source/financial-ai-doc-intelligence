@@ -62,6 +62,22 @@ def build_preflight_steps() -> list[PreflightStep]:
             ),
         ),
         PreflightStep(
+            "chinese_citation_check",
+            (
+                sys.executable, "-m", "finai_docintelligence", "eval-rag",
+                "examples/zh_eval_cases.json", "--top-k", "2",
+                "--out", "reports/zh_eval_report.md", "--json", "reports/zh_eval_report.json",
+            ),
+        ),
+        PreflightStep(
+            "chinese_issuer_scoped_check",
+            (
+                sys.executable, "-m", "finai_docintelligence", "eval-rag",
+                "examples/zh_eval_cases.json", "--top-k", "2", "--retriever", "issuer-scoped",
+                "--out", "reports/zh_scoped_report.md", "--json", "reports/zh_scoped_report.json",
+            ),
+        ),
+        PreflightStep(
             "hashing_embedding_eval",
             (
                 sys.executable,

@@ -2,8 +2,8 @@
   "status": "pass",
   "repository": "financial-ai-doc-intelligence",
   "generated_at_utc": "not_recorded_for_deterministic_report",
-  "step_count": 9,
-  "expected_step_count": 9,
+  "step_count": 11,
+  "expected_step_count": 11,
   "failure_count": 0,
   "checks": [
     {
@@ -29,6 +29,18 @@
       "status": "pass",
       "return_code": 0,
       "command": "python -m finai_docintelligence eval-rag examples/multi_doc_rag_eval_cases.json --out reports/multi_doc_rag_eval_report.md --json reports/multi_doc_rag_eval_report.json"
+    },
+    {
+      "name": "chinese_citation_check",
+      "status": "pass",
+      "return_code": 0,
+      "command": "python -m finai_docintelligence eval-rag examples/zh_eval_cases.json --top-k 2 --out reports/zh_eval_report.md --json reports/zh_eval_report.json"
+    },
+    {
+      "name": "chinese_issuer_scoped_check",
+      "status": "pass",
+      "return_code": 0,
+      "command": "python -m finai_docintelligence eval-rag examples/zh_eval_cases.json --top-k 2 --retriever issuer-scoped --out reports/zh_scoped_report.md --json reports/zh_scoped_report.json"
     },
     {
       "name": "hashing_embedding_eval",

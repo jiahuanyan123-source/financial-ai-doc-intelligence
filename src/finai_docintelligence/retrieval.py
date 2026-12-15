@@ -124,3 +124,20 @@ def retrieve_lines_from_sources(
             for item in source_results
         )
     return sorted(retrieved, key=lambda item: (-item.score, item.source, item.line_number))[:top_k]
+
+
+def retrieve_issuer_scoped(
+    sources: Sequence[tuple[str, str]],
+    issuers: Sequence[tuple[str, str]],
+    query: str,
+    top_k: int = 5,
+) -> list[RetrievedLine]:
+    """Scope only unambiguous, literal issuer mentions, never evaluation labels."""
+    mentioned = {name for _, name in issuers if name and name in query}
+    if len(mentioned) != 1:
+        return retrieve_lines_from_sources(sources, query, top_k=top_k)
+    issuer = mentioned.pop()
+    labels = {label for label, name in issuers if name == issuer}
+    scoped = [(label, path) for label, path in sources if label in labels]
+    # A matching issuer alone is not evidence of the fact being requested.
+    return retrieve_lines_from_sources(scoped, query.replace(issuer, " "), top_k=top_k)

@@ -22,6 +22,8 @@ class FullPreflightContractTests(unittest.TestCase):
 
         self.assertEqual(step_names[0], "unit_tests")
         self.assertIn("hashing_embedding_eval", step_names)
+        self.assertIn("chinese_citation_check", step_names)
+        self.assertIn("chinese_issuer_scoped_check", step_names)
         self.assertIn("embedding_dimension_sensitivity", step_names)
         self.assertIn("embedding_public_readiness", step_names)
         self.assertEqual(step_names[-2:], ["repository_manifest", "repository_manifest_verify"])

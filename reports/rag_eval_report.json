@@ -166,5 +166,6 @@
   "average_source_hit": 1.0,
   "average_distractor_leak_rate": 0.0,
   "pass_rate": 1.0,
-  "retriever": "source-prior"
+  "retriever": "source-prior",
+  "top_k": 5
 }

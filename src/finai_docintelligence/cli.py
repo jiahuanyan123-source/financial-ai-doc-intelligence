@@ -39,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument("--top-k", type=int, default=5, help="Number of source lines to retrieve per question")
     eval_parser.add_argument(
         "--retriever",
-        choices=("source-prior", "hashing-embedding"),
+        choices=("source-prior", "issuer-scoped", "hashing-embedding"),
         default="source-prior",
         help="Retrieval mode for the eval.",
     )
@@ -82,8 +82,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
+    if args.command in {"eval-rag", "embedding-sensitivity"} and args.top_k <= 0:
+        parser.error("--top-k must be positive.")
     if args.command == "analyze":
-        result = analyze(args.input)
+        try:
+            result = analyze(args.input)
+        except ValueError as error:
+            parser.error(str(error))
         write_markdown(result, args.out)
         if args.json:
             write_json(result, args.json)
@@ -104,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
                 ),
             )
         else:
-            report = evaluate_cases(args.cases, top_k=args.top_k)
+            report = evaluate_cases(args.cases, top_k=args.top_k, retriever=args.retriever)
         write_eval_outputs(report, args.out, args.json)
         print(f"Wrote RAG eval report to {args.out}")
         if args.json:

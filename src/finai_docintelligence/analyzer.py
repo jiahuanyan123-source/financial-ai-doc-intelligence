@@ -72,50 +72,45 @@ def normalize_unit(unit: str | None) -> str:
     return unit
 
 
-def number(fields: dict[str, ExtractedField], name: str) -> float | None:
-    field = fields.get(name)
-    if field is None:
+def comparable_amounts(
+    fields: dict[str, ExtractedField], left: str, right: str
+) -> tuple[float, float, str] | None:
+    if left not in fields or right not in fields:
         return None
-    if not isinstance(field.value, int | float):
-        return None
-    return float(field.value)
-
-
-def safe_ratio(numerator: float | None, denominator: float | None) -> float | None:
-    if numerator is None or denominator in (None, 0):
-        return None
-    return numerator / denominator
+    a, b = fields[left], fields[right]
+    if a.unit == b.unit:
+        return float(a.value), float(b.value), a.unit or "unit"
+    if {a.unit, b.unit} != {"mn", "bn"}:
+        raise ValueError(f"Cannot combine {left} and {right}: specify units for both amounts.")
+    # Preserve the input facts in their original units; normalize only for arithmetic.
+    return (
+        a.value / 1000 if a.unit == "mn" else a.value,
+        b.value / 1000 if b.unit == "mn" else b.value,
+        "bn",
+    )
 
 
 def compute_metrics(fields: dict[str, ExtractedField]) -> dict[str, Metric]:
-    revenue = number(fields, "revenue")
-    ebitda = number(fields, "ebitda")
-    total_debt = number(fields, "total_debt")
-    short_term_debt = number(fields, "short_term_debt")
-    cash = number(fields, "cash")
-    operating_cash_flow = number(fields, "operating_cash_flow")
-    capital_expenditure = number(fields, "capital_expenditure")
-    interest_expense = number(fields, "interest_expense")
-
     metrics: dict[str, Metric] = {}
-    add_metric(metrics, "debt_to_ebitda", safe_ratio(total_debt, ebitda), "x", "total debt / EBITDA")
-    add_metric(metrics, "cash_to_short_term_debt", safe_ratio(cash, short_term_debt), "x", "cash / short-term debt")
-    add_metric(metrics, "interest_coverage", safe_ratio(ebitda, interest_expense), "x", "EBITDA / interest expense")
-    add_metric(metrics, "debt_to_revenue", safe_ratio(total_debt, revenue), "x", "total debt / revenue")
-    if operating_cash_flow is not None and capital_expenditure is not None:
+    for name, numerator, denominator, formula in (
+        ("debt_to_ebitda", "total_debt", "ebitda", "total debt / EBITDA"),
+        ("cash_to_short_term_debt", "cash", "short_term_debt", "cash / short-term debt"),
+        ("interest_coverage", "ebitda", "interest_expense", "EBITDA / interest expense"),
+        ("debt_to_revenue", "total_debt", "revenue", "total debt / revenue"),
+    ):
+        amounts = comparable_amounts(fields, numerator, denominator)
+        if amounts and amounts[1] != 0:
+            metrics[name] = Metric(name, amounts[0] / amounts[1], "x", formula)
+    cash_flows = comparable_amounts(fields, "operating_cash_flow", "capital_expenditure")
+    if cash_flows:
+        operating_cash_flow, capital_expenditure, unit = cash_flows
         metrics["free_cash_flow"] = Metric(
             name="free_cash_flow",
             value=operating_cash_flow - capital_expenditure,
-            unit="bn",
+            unit=unit,
             formula="operating cash flow - capital expenditure",
         )
     return metrics
-
-
-def add_metric(metrics: dict[str, Metric], name: str, value: float | None, unit: str, formula: str) -> None:
-    if value is None:
-        return
-    metrics[name] = Metric(name=name, value=value, unit=unit, formula=formula)
 
 
 def detect_risks(
@@ -145,7 +140,7 @@ def detect_risks(
 
     free_cash_flow = metrics.get("free_cash_flow")
     if free_cash_flow and free_cash_flow.value < 0:
-        risks.append(RiskFlag("medium", "Cash flow", f"Free cash flow is negative at {free_cash_flow.value:.2f} bn."))
+        risks.append(RiskFlag("medium", "Cash flow", f"Free cash flow is negative at {free_cash_flow.value:.2f} {free_cash_flow.unit}."))
 
     for keyword, (severity, category, message) in QUALITATIVE_RISK_KEYWORDS.items():
         hit_lines = tuple(

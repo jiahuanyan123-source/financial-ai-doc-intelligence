@@ -133,10 +133,40 @@ financial-ai-doc-intelligence/
 
 ## Evaluation Boundaries
 
-Chinese retrieval uses overlapping two-character tokens, plus tokens for
-standalone characters. This is a lexical baseline, not a benchmark of
-Chinese financial retrieval. The published numerical comparison still uses
-the small English fixture.
+The memo parser keeps original amounts and citations. When both operands
+specify a scale, it converts mixed millions and billions to billions for
+arithmetic. Matching scales are retained for free cash flow. Two unlabelled
+amounts are assumed to share one unit; a labelled/unlabelled pair raises
+an error. Currency and reporting period must already match.
+
+Use positive `--top-k` values. Each expected term must appear within one
+retrieved line from the target source. Peer documents cannot fill missing
+terms even if they are not explicitly listed as forbidden sources.
+
+### Chinese issuer mix-ups: a six-case regression check
+
+Two fictional issuers share financial vocabulary but disclose different facts.
+At top-k 2 the [lexical baseline](reports/zh_eval_report.md) passed 4/6:
+one query mixed two issuers' cash figures and another retrieved a peer's
+grant when the target had no disclosure. The [issuer-scoped variant](reports/zh_scoped_report.md)
+passed 6/6, including both no-answer cases. It uses the same Chinese
+two-character tokens, but when exactly one issuer name is mentioned,
+it restricts candidates by document metadata and removes the name from the
+query before scoring. It never filters using the expected answer source.
+No name or multiple names means unscoped search.
+
+This change was developed on these cases. It is not a held-out result or
+evidence of general Chinese retrieval quality. Literal names can miss aliases;
+partial matches and overlapping names can misroute queries. A matching word
+still does not guarantee an answer. The English top-k 5 comparison below
+is a separate experiment.
+
+With `PYTHONPATH=src` set as above:
+
+```bash
+python -m finai_docintelligence eval-rag examples/zh_eval_cases.json --top-k 2 --out reports/zh_eval_report.md --json reports/zh_eval_report.json
+python -m finai_docintelligence eval-rag examples/zh_eval_cases.json --top-k 2 --retriever issuer-scoped --out reports/zh_scoped_report.md --json reports/zh_scoped_report.json
+```
 
 For a case with no answer, use empty `expected_lines` and `expected_terms`.
 It passes only when the retriever returns no evidence. These cases contribute
